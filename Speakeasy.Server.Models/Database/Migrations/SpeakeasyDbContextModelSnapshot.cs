@@ -317,6 +317,30 @@ namespace Speakeasy.Server.Models.Database.Migrations
                     b.ToTable("GroupRoles");
                 });
 
+            modelBuilder.Entity("Speakeasy.Server.Models.Database.GroupUserClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("GroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Permission")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GroupId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("GroupUserClaims");
+                });
+
             modelBuilder.Entity("Speakeasy.Server.Models.Database.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -634,6 +658,23 @@ namespace Speakeasy.Server.Models.Database.Migrations
                     b.Navigation("Group");
                 });
 
+            modelBuilder.Entity("Speakeasy.Server.Models.Database.GroupUserClaim", b =>
+                {
+                    b.HasOne("Speakeasy.Server.Models.Database.Group", "Group")
+                        .WithMany("Claims")
+                        .HasForeignKey("GroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Speakeasy.Server.Models.Database.User", "User")
+                        .WithMany("GroupClaims")
+                        .HasForeignKey("UserId");
+
+                    b.Navigation("Group");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Speakeasy.Server.Models.Database.Message", b =>
                 {
                     b.HasOne("Speakeasy.Server.Models.Database.User", "Author")
@@ -697,6 +738,8 @@ namespace Speakeasy.Server.Models.Database.Migrations
                 {
                     b.Navigation("Channels");
 
+                    b.Navigation("Claims");
+
                     b.Navigation("CustomEmojis");
 
                     b.Navigation("Roles");
@@ -707,6 +750,11 @@ namespace Speakeasy.Server.Models.Database.Migrations
                     b.Navigation("Edits");
 
                     b.Navigation("Reactions");
+                });
+
+            modelBuilder.Entity("Speakeasy.Server.Models.Database.User", b =>
+                {
+                    b.Navigation("GroupClaims");
                 });
 #pragma warning restore 612, 618
         }
