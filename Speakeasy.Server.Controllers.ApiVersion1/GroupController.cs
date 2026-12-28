@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Speakeasy.Server.Common.Exceptions;
 using Speakeasy.Server.Controllers.ApiVersion1.Hubs;
@@ -78,7 +79,8 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
         return Ok(_unitOfWork.GroupRepository.GetAll().Select(_converter.ToTransmissionModel));
     }
 
-    [HttpPost("{groupId:guid}/user/add")]
+    [HttpPost("{groupId:guid}/user")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> AddUserToGroup(Guid groupId, [FromBody] GroupClaimPostDto dto)
     {
         if (!Enum.TryParse(dto.Permission, out GroupUserClaimPermission parsedPermission))
@@ -95,7 +97,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
         var currentUser = await _currentUserProvider.GetCurrentUserAsync();
         ExceptionUtil.ThrowIfNull<Exception>(currentUser);
         
-        var currentUserClaim = group.Claims.FirstOrDefault(e => e.User.Id == currentUser.Id);
+        var currentUserClaim = group.UserClaims.FirstOrDefault(e => e.User.Id == currentUser.Id);
         if (currentUserClaim is null || currentUserClaim.Permission != GroupUserClaimPermission.Admin)
         {
             return Forbid();
@@ -108,7 +110,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
             return NotFound(ErrorDto.FromCode(ErrorCode.EntityNotFound));
         }
         
-        var existingClaim = group.Claims.FirstOrDefault(e => e.User.Id == user.Id);
+        var existingClaim = group.UserClaims.FirstOrDefault(e => e.User.Id == user.Id);
 
         if (existingClaim is not null)
         {
@@ -119,7 +121,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
 
             if (existingClaim.Permission == GroupUserClaimPermission.Admin)
             {
-                if (group.Claims.Count(e => e.Permission == GroupUserClaimPermission.Admin) == 1)
+                if (group.UserClaims.Count(e => e.Permission == GroupUserClaimPermission.Admin) == 1)
                 {
                     return Conflict(ErrorDto.FromCode(ErrorCode.SoleAdminCannotBeRemoved));
                 }
@@ -137,7 +139,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
                 User = user,
             };
         
-            group.Claims.Add(claim);
+            group.UserClaims.Add(claim);
             await _unitOfWork.GroupRepository.AddClaimAsync(claim);
         }
 
@@ -146,7 +148,8 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
         return NoContent();
     }
     
-    [HttpPost("{groupId:guid}/user/remove")]
+    [HttpDelete("{groupId:guid}/user")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> RemoveUserFromGroup(Guid groupId, [FromBody] GroupClaimPostDto dto)
     {
         var group = await _unitOfWork.GroupRepository.GetByIdAsync(groupId);
@@ -158,7 +161,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
         var currentUser = await _currentUserProvider.GetCurrentUserAsync();
         ExceptionUtil.ThrowIfNull<Exception>(currentUser);
         
-        var currentUserClaim = group.Claims.FirstOrDefault(e => e.User.Id == currentUser.Id);
+        var currentUserClaim = group.UserClaims.FirstOrDefault(e => e.User.Id == currentUser.Id);
 
         if (currentUserClaim is null)
         {
@@ -177,7 +180,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
             return NotFound(ErrorDto.FromCode(ErrorCode.EntityNotFound));
         }
         
-        var existingClaim = group.Claims.FirstOrDefault(e => e.User.Id == user.Id);
+        var existingClaim = group.UserClaims.FirstOrDefault(e => e.User.Id == user.Id);
         
         if(existingClaim is null)
         {
@@ -186,14 +189,14 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
 
         if (existingClaim.Permission == GroupUserClaimPermission.Admin)
         {
-            if (group.Claims.Count(e => e.Permission == GroupUserClaimPermission.Admin) == 1)
+            if (group.UserClaims.Count(e => e.Permission == GroupUserClaimPermission.Admin) == 1)
             {
                 return Conflict(ErrorDto.FromCode(ErrorCode.SoleAdminCannotBeRemoved));
             }
         }
         
         _unitOfWork.GroupRepository.RemoveClaim(existingClaim);
-        group.Claims.Remove(existingClaim);
+        group.UserClaims.Remove(existingClaim);
         await _unitOfWork.CommitAsync();
         
         return NoContent();
@@ -208,7 +211,7 @@ public class GroupController : BaseRepositoryController<Group, GroupDto>
             return NotFound(ErrorDto.FromCode(ErrorCode.EntityNotFound));
         }
 
-        foreach (var groupClaim in group.Claims)
+        foreach (var groupClaim in group.UserClaims)
         {
             _unitOfWork.GroupRepository.RemoveClaim(groupClaim);
         }

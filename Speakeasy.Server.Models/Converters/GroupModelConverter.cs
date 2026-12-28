@@ -21,7 +21,7 @@ public class GroupModelConverter : IModelConverter<Group, GroupDto>
             Name = dto.Name,
             Channels = [],
             Roles = [],
-            Claims = [],
+            UserClaims = [],
             CreatedOn = DateTime.UtcNow
         };
         
@@ -43,7 +43,7 @@ public class GroupModelConverter : IModelConverter<Group, GroupDto>
             Permission = GroupUserClaimPermission.Admin
         };
         
-        group.Claims.Add(groupUserClaim);
+        group.UserClaims.Add(groupUserClaim);
         
         group.Roles.Add(groupRole);
         

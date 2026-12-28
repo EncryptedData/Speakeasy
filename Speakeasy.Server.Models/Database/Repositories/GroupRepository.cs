@@ -18,7 +18,7 @@ public class GroupRepository : BaseRepository<Group>, IGroupRepository
         return query
             .Include(e => e.Channels)
             .Include(e => e.Roles)
-            .Include(e => e.Claims)
+            .Include(e => e.UserClaims)
             .ThenInclude(e => e.User);
     }
 

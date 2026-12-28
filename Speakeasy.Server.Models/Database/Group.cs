@@ -20,5 +20,5 @@ public class Group : INamedEntity
     
     public List<CustomEmoji> CustomEmojis { get; set; }
     
-    public List<GroupUserClaim> Claims { get; set; }
+    public List<GroupUserClaim> UserClaims { get; set; }
 }
